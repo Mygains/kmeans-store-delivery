@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="从零实现 K-means，并通过带离群点的门店配送分区实验理解分配、更新与簇内平方和。"
+    />
+    <title>K-Means 门店配送分区实验</title>
+    <link rel="stylesheet" href="assets/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="返回顶部">
+        <span class="brand-mark">K</span>
+        <span>
+          <strong>K-Means Lab</strong>
+          <small>门店配送分区</small>
+        </span>
+      </a>
+      <nav aria-label="页面导航">
+        <a href="#playground">交互实验</a>
+        <a href="#analysis">结果分析</a>
+        <a href="#principle">核心原理</a>
+        <a href="#implementation">Python 实现</a>
+      </nav>
+      <span class="local-badge"><i></i>浏览器本地计算</span>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">无监督学习 · 聚类</p>
+          <h1>让门店围绕几个中心形成分组</h1>
+          <p class="hero-copy">
+            先指定簇数 K，再轮流执行最近中心分配和均值更新。训练只看坐标，不看商圈标签。
+          </p>
+        </div>
+        <div class="hero-facts" aria-label="实验摘要">
+          <div><strong>36</strong><span>家仿真门店</span></div>
+          <div><strong>3</strong><span>支配送队</span></div>
+          <div><strong>2.151</strong><span>最终簇内平方和</span></div>
+        </div>
+      </section>
+
+      <section id="playground" class="section-shell">
+        <article class="card intro-card">
+          <h2>先认识这个算法</h2>
+          <div class="intro-grid">
+            <div>
+              <h3>它是什么</h3>
+              <p>
+                K-means 是一种无监督聚类算法。先指定簇数 K，再把每个点分给最近的中心，并用簇内样本的均值反复更新中心。
+              </p>
+            </div>
+            <div>
+              <h3>现实应用示例</h3>
+              <p>
+                给连锁门店划分配送片区。已知有 3 支配送队，将门店坐标分成 3 簇。每个门店归到最近的簇中心，每个中心用本簇门店的平均坐标更新，分组可作为安排配送队的初稿。
+              </p>
+            </div>
+            <div>
+              <h3>特点与局限</h3>
+              <p>
+                簇中心容易解释，通常适合团状分布。它需要先定 K，对初始中心、异常值和特征尺度较敏感，处理同心环时容易把环切开。
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <article class="card chart-card">
+          <div class="card-heading chart-heading">
+            <div>
+              <p class="section-kicker">PLAYGROUND</p>
+              <h2>门店位置与簇中心轨迹</h2>
+            </div>
+            <div id="chartLegend" class="chart-legend" aria-label="簇图例"></div>
+          </div>
+          <div class="chart-toolbar">
+            <div class="quick-k" aria-label="快速选择 K">
+              <span>快速设 K</span>
+              <button class="k-quick" data-k="2" type="button">2</button>
+              <button class="k-quick" data-k="3" type="button">3</button>
+              <button class="k-quick" data-k="4" type="button">4</button>
+              <button class="k-quick" data-k="5" type="button">5</button>
+              <button class="k-quick" data-k="6" type="button">6</button>
+            </div>
+            <div class="legend-meta">
+              <span><i class="legend-ring ring-blue"></i>中心</span>
+              <span><i class="legend-dash"></i>上一轮中心</span>
+              <span><i class="legend-ring ring-black"></i>所选样本</span>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <svg
+              id="scatterChart"
+              viewBox="0 0 840 560"
+              role="img"
+              aria-label="门店坐标、簇分配与中心轨迹散点图"
+            ></svg>
+          </div>
+          <p class="chart-caption">
+            单击任意点查看它到所属中心的连线。紫色或同簇色虚线表示最近一轮中心位移；离群点也用同色圆点显示，算法不会自动给它加特殊标签。
+          </p>
+          <div class="metric-strip">
+            <div><span>当前迭代</span><strong id="iterationMetric">6</strong></div>
+            <div><span>非空簇</span><strong id="nonemptyMetric">3 / 3</strong></div>
+            <div><span>簇内平方和 J</span><strong id="inertiaMetric">2.151</strong></div>
+          </div>
+          <div class="state-bar">
+            <div>
+              <strong id="progressText">完成第 6 / 20 轮</strong>
+              <span id="stateNote"></span>
+            </div>
+            <div class="step-controls">
+              <button id="resetSteps" class="button ghost" type="button">回到第 0 轮</button>
+              <button id="fewerSteps" class="button ghost" type="button">−1 轮</button>
+              <button id="stepOnce" class="button primary" type="button">单步迭代 +1</button>
+              <button id="moreSteps" class="button ghost" type="button">+1 轮</button>
+            </div>
+          </div>
+        </article>
+
+        <div class="workspace-grid">
+          <article class="card controls-card">
+            <p class="section-kicker">PARAMETERS</p>
+            <h2>聚类参数</h2>
+            <label class="field-label" for="sceneSelect">数据场景</label>
+            <select id="sceneSelect" disabled>
+              <option>门店坐标与离群点</option>
+            </select>
+            <label class="field-label" for="kSlider">
+              <span>簇数 K</span><output id="kValue">3</output>
+            </label>
+            <input id="kSlider" type="range" min="2" max="6" step="1" value="3" />
+            <div class="slider-scale"><span>2</span><span>6</span></div>
+            <label class="field-label" for="stepsSlider">
+              <span>更新轮数</span><output id="stepsValue">6</output>
+            </label>
+            <input id="stepsSlider" type="range" min="0" max="20" step="1" value="6" />
+            <div class="slider-scale"><span>0</span><span>20</span></div>
+            <div class="control-actions">
+              <button id="resetExperiment" class="button ghost" type="button">恢复实验默认</button>
+            </div>
+            <div class="parameter-note">
+              <strong>本实验固定初始化</strong>
+              <code>centers[i] = points[i × n // k]</code>
+              <p>修改 K 时，初始中心也会按同一条规则重新选取，因此结果可复现，没有随机种子。</p>
+            </div>
+          </article>
+
+          <article class="card selection-card">
+            <p class="section-kicker">SELECTED SAMPLE</p>
+            <h2>应用 · 门店分区</h2>
+            <p>
+              用分组和中心作为配送分区的起点。图中坐标是教学用的归一化位置；簇中心是平均坐标，不是地理意义上的配送站选址。
+            </p>
+            <div class="selected-box">
+              <strong id="selectedTitle">门店 #01 · 簇 1</strong>
+              <p id="selectedDetail"></p>
+              <small id="selectedCoordinates"></small>
+            </div>
+            <div id="clusterProfiles" class="cluster-profiles"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="analysis" class="section-shell">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">EXPERIMENTS</p>
+            <h2>K 与离群点会怎样改变结果</h2>
+          </div>
+          <p>以下对比都调用同一段算法，只改变输入参数，便于观察变量之间的关系。</p>
+        </div>
+        <div class="analysis-grid">
+          <article class="card comparison-card">
+            <div class="card-heading">
+              <div>
+                <h3>不同 K 的结果（固定 steps=6）</h3>
+                <p>点击任意一行可以直接切换上方实验。</p>
+              </div>
+            </div>
+            <div class="comparison-table">
+              <div class="comparison-header">
+                <span>K</span><span>J</span><span>相对 K=2</span><span>各簇样本</span><span>最大距离</span>
+              </div>
+              <div id="comparisonRows"></div>
+            </div>
+            <p id="comparisonNote" class="analysis-note"></p>
+          </article>
+
+          <article class="card outlier-card">
+            <div class="card-heading">
+              <div>
+                <h3>离群点检查</h3>
+                <p>三个仿真离群点仍参与聚类，因此会拉动所属簇的中心。</p>
+              </div>
+            </div>
+            <div id="outlierRows"></div>
+            <div class="finding-box">
+              <strong>本实验的发现</strong>
+              <p>
+                门店 #33 虽然原始商圈属于教学区，但在坐标空间中离生活区中心更近，被分入簇 3；门店 #36 也进入簇 3。K-means 只按坐标距离判断，不读取预先设定的商圈名称。
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="principle" class="section-shell">
+        <article class="card principle-card">
+          <div class="card-heading">
+            <div>
+              <p class="section-kicker">HOW IT WORKS</p>
+              <h2>核心原理</h2>
+            </div>
+          </div>
+          <ol class="principle-steps">
+            <li>
+              <span class="step-number">1</span>
+              <div>
+                <h3>选择初始中心</h3>
+                <p>
+                  从点集中按 <code>i × n // k</code> 等距取 K 个初始坐标。本演示使用固定选取顺序，便于重做对照。
+                </p>
+              </div>
+            </li>
+            <li>
+              <span class="step-number">2</span>
+              <div>
+                <h3>分配与更新</h3>
+                <p>
+                  每个点选离它最近的中心，再用组内坐标的均值替换中心。一轮完成这两个操作，图上显示重新分配后的结果。
+                </p>
+              </div>
+            </li>
+            <li>
+              <span class="step-number">3</span>
+              <div>
+                <h3>读懂簇内平方和</h3>
+                <p>
+                  同一 K 和数据下，反复更新通常会降低 J。K 大时 J 本来就容易变小，选择 K 还需结合业务和数据形状。
+                </p>
+              </div>
+            </li>
+          </ol>
+          <div class="formula-band">
+            <span>目标函数</span>
+            <strong>J = Σ ‖xᵢ − μ[ cᵢ ]‖²</strong>
+            <p>cᵢ 是第 i 个点所属簇，μ 是该簇中心的平均坐标。</p>
+          </div>
+        </article>
+      </section>
+
+      <section id="implementation" class="section-shell">
+        <article class="card code-card">
+          <div class="card-heading">
+            <div>
+              <p class="section-kicker">PYTHON REFERENCE</p>
+              <h2>Python 核心实现</h2>
+              <p>采用课程页面给出的可运行标准库实现，不依赖 NumPy、scikit-learn 或其他机器学习库。</p>
+            </div>
+            <button id="copyCode" class="button ghost" type="button">复制代码</button>
+          </div>
+          <pre class="code-block" aria-label="Python 核心实现代码"><code id="pythonCode">def kmeans(points, k, steps):
+    # 等距取若干条记录作为初始中心，两端使用相同规则便于复现。
+    centers = [list(points[i * len(points) // k]) for i in range(k)]
+
+    def assign():
+        return [min(range(k), key=lambda j: sum((a - b) ** 2 for a, b in zip(point, centers[j])))
+                for point in points]
+
+    for _ in range(steps):
+        labels = assign()
+        for j in range(k):
+            group = [point for point, label in zip(points, labels) if label == j]
+            # 空簇没有均值，保留上一轮中心。
+            if group:
+                centers[j] = [sum(values) / len(group) for values in zip(*group)]
+    labels = assign()
+    inertia = sum(sum((a - b) ** 2 for a, b in zip(point, centers[label]))
+                  for point, label in zip(points, labels))
+    return centers, labels, inertia</code></pre>
+
+          <div class="run-block">
+            <div>
+              <span>在项目目录执行</span>
+              <code id="commandText">python python/run.py kmeans --cluster-scene stores --k 3 --steps 6</code>
+            </div>
+            <button class="button ghost copy-button" data-copy-target="commandText" type="button">复制命令</button>
+          </div>
+          <div class="terminal" aria-label="命令行运行结果">
+            <div class="terminal-bar">
+              <span></span><span></span><span></span>
+              <small>课程固定初始化版本 · K=3 · steps=6</small>
+            </div>
+            <pre>样本数：36    K：3    更新轮数：6
+簇 1    数量：11    中心：(-0.608, +0.667)
+簇 2    数量：12    中心：(+0.680, +0.632)
+簇 3    数量：13    中心：(-0.090, -0.769)
+非空簇：3/3
+簇内平方和 J：2.151
+
+门店 #33 (-0.82, -0.89) → 簇 3，距中心 0.740
+门店 #35 (+0.90, +0.98) → 簇 2，距中心 0.411
+门店 #36 (+0.65, -0.92) → 簇 3，距中心 0.755</pre>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      <p>《人工智能导论》机器学习实验 · 从零实现 K-means · 教学仿真数据</p>
+      <a href="#top">返回顶部 ↑</a>
+    </footer>
+
+    <script src="data/stores.js"></script>
+    <script src="assets/kmeans.js"></script>
+    <script src="assets/app.js"></script>
+  </body>
+</html>

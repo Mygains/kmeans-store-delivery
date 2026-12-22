@@ -1,0 +1,207 @@
+{
+  "scene": "stores",
+  "sceneName": "门店坐标与离群点",
+  "k": 3,
+  "steps": 6,
+  "nonemptyClusters": 3,
+  "inertia": 2.1508991258741257,
+  "centers": [
+    {
+      "cluster": 1,
+      "x": -0.6081818181818183,
+      "y": 0.6672727272727272
+    },
+    {
+      "cluster": 2,
+      "x": 0.68,
+      "y": 0.6325
+    },
+    {
+      "cluster": 3,
+      "x": -0.09,
+      "y": -0.7692307692307693
+    }
+  ],
+  "assignments": [
+    {
+      "pointId": 1,
+      "cluster": 1,
+      "outlier": false
+    },
+    {
+      "pointId": 2,
+      "cluster": 1,
+      "outlier": false
+    },
+    {
+      "pointId": 3,
+      "cluster": 2,
+      "outlier": false
+    },
+    {
+      "pointId": 4,
+      "cluster": 2,
+      "outlier": false
+    },
+    {
+      "pointId": 5,
+      "cluster": 3,
+      "outlier": false
+    },
+    {
+      "pointId": 6,
+      "cluster": 3,
+      "outlier": false
+    },
+    {
+      "pointId": 7,
+      "cluster": 1,
+      "outlier": false
+    },
+    {
+      "pointId": 8,
+      "cluster": 2,
+      "outlier": false
+    },
+    {
+      "pointId": 9,
+      "cluster": 3,
+      "outlier": false
+    },
+    {
+      "pointId": 10,
+      "cluster": 1,
+      "outlier": false
+    },
+    {
+      "pointId": 11,
+      "cluster": 2,
+      "outlier": false
+    },
+    {
+      "pointId": 12,
+      "cluster": 1,
+      "outlier": false
+    },
+    {
+      "pointId": 13,
+      "cluster": 2,
+      "outlier": false
+    },
+    {
+      "pointId": 14,
+      "cluster": 1,
+      "outlier": false
+    },
+    {
+      "pointId": 15,
+      "cluster": 2,
+      "outlier": false
+    },
+    {
+      "pointId": 16,
+      "cluster": 3,
+      "outlier": false
+    },
+    {
+      "pointId": 17,
+      "cluster": 1,
+      "outlier": false
+    },
+    {
+      "pointId": 18,
+      "cluster": 2,
+      "outlier": false
+    },
+    {
+      "pointId": 19,
+      "cluster": 1,
+      "outlier": false
+    },
+    {
+      "pointId": 20,
+      "cluster": 3,
+      "outlier": false
+    },
+    {
+      "pointId": 21,
+      "cluster": 1,
+      "outlier": false
+    },
+    {
+      "pointId": 22,
+      "cluster": 2,
+      "outlier": false
+    },
+    {
+      "pointId": 23,
+      "cluster": 1,
+      "outlier": false
+    },
+    {
+      "pointId": 24,
+      "cluster": 2,
+      "outlier": false
+    },
+    {
+      "pointId": 25,
+      "cluster": 3,
+      "outlier": false
+    },
+    {
+      "pointId": 26,
+      "cluster": 1,
+      "outlier": false
+    },
+    {
+      "pointId": 27,
+      "cluster": 2,
+      "outlier": false
+    },
+    {
+      "pointId": 28,
+      "cluster": 3,
+      "outlier": false
+    },
+    {
+      "pointId": 29,
+      "cluster": 2,
+      "outlier": false
+    },
+    {
+      "pointId": 30,
+      "cluster": 3,
+      "outlier": false
+    },
+    {
+      "pointId": 31,
+      "cluster": 3,
+      "outlier": false
+    },
+    {
+      "pointId": 32,
+      "cluster": 3,
+      "outlier": false
+    },
+    {
+      "pointId": 33,
+      "cluster": 3,
+      "outlier": true
+    },
+    {
+      "pointId": 34,
+      "cluster": 3,
+      "outlier": false
+    },
+    {
+      "pointId": 35,
+      "cluster": 2,
+      "outlier": true
+    },
+    {
+      "pointId": 36,
+      "cluster": 3,
+      "outlier": true
+    }
+  ]
+}

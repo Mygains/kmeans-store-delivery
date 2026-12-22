@@ -1,0 +1,11 @@
+{
+  "name": "kmeans-store-delivery",
+  "version": "1.0.0",
+  "private": true,
+  "description": "采用课程固定初始化 K-means 的门店配送分区教学实验",
+  "scripts": {
+    "start": "node scripts/serve.cjs",
+    "test": "python -m unittest discover -s tests -v"
+  },
+  "license": "MIT"
+}
